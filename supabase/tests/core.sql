@@ -30,6 +30,10 @@ BEGIN
   BEGIN INSERT INTO companies(name, currency) VALUES ('  ', 'USD'); RAISE EXCEPTION 'a company without a name was kept';
   EXCEPTION WHEN check_violation THEN NULL; END;
 
+  -- A company's name leads to one company (it is typed at sign-in).
+  BEGIN INSERT INTO companies(name, currency) VALUES ('  northwind LOGISTICS ', 'USD'); RAISE EXCEPTION 'two companies share a name';
+  EXCEPTION WHEN unique_violation THEN NULL; END;
+
   -- Maintenance is the product: on for every company from the start.
   ASSERT cmms_enabled_for(c) AND cmms_enabled_for(c2), 'maintenance is on for a new company';
   ASSERT NOT cmms_enabled_for(gen_random_uuid()), 'and off for a company that does not exist';
@@ -81,6 +85,26 @@ BEGIN
   EXCEPTION WHEN check_violation THEN NULL; END;
   BEGIN UPDATE profiles SET role = 'hr_manager' WHERE id = admin_user; RAISE EXCEPTION 'an HR role was accepted';
   EXCEPTION WHEN check_violation THEN NULL; END;
+
+  -- ── signing in with a code ──────────────────────────────────────────
+  ASSERT core_sign_in_user('Northwind Logistics', 'EMP-0001') = samer_user, 'company name + code finds the sign-in';
+  ASSERT core_sign_in_user('  NORTHWIND logistics ', ' emp-0001 ') = samer_user, 'whatever the case or the spaces';
+  ASSERT core_sign_in_user('Second Company', '0060') = hadi_user, 'in the right company';
+  ASSERT core_sign_in_user('Second Company', 'EMP-0001') IS NULL, 'a code of another company is nobody here';
+  ASSERT core_sign_in_user('Northwind Logistics', 'T-7') IS NULL, 'a person without a sign-in';
+  ASSERT core_sign_in_user('Nobody Ltd', 'EMP-0001') IS NULL, 'an unknown company';
+  -- What is typed is compared, never used as a pattern.
+  ASSERT core_sign_in_user('%', 'EMP-0001') IS NULL AND core_sign_in_user('Northwind%', 'EMP-0001') IS NULL, 'no wildcard in the name';
+  ASSERT core_sign_in_user('Northwind Logistics', '%') IS NULL AND core_sign_in_user('Northwind Logistics', 'EMP-000_') IS NULL,
+         'no wildcard in the code';
+  ASSERT core_sign_in_user(NULL, NULL) IS NULL;
+  -- A person who left, or a company that is switched off, cannot be signed in to.
+  UPDATE employees SET status = 'terminated' WHERE id = samer;
+  ASSERT core_sign_in_user('Northwind Logistics', 'EMP-0001') IS NULL, 'a terminated person';
+  UPDATE employees SET status = 'active' WHERE id = samer;
+  UPDATE companies SET status = 'suspended' WHERE id = c;
+  ASSERT core_sign_in_user('Northwind Logistics', 'EMP-0001') IS NULL, 'a suspended company';
+  UPDATE companies SET status = 'active' WHERE id = c;
 
   -- ── who is asking ───────────────────────────────────────────────────
   PERFORM set_config('test.uid', samer_user::TEXT, true);
@@ -140,6 +164,11 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   BEGIN PERFORM current_company_id(); RAISE EXCEPTION 'a visitor called an identity function';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  BEGIN PERFORM core_sign_in_user('Northwind Logistics', 'EMP-0001'); RAISE EXCEPTION 'a visitor looked a sign-in up';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  RESET ROLE; SET LOCAL ROLE authenticated;
+  BEGIN PERFORM core_sign_in_user('Northwind Logistics', 'EMP-0001'); RAISE EXCEPTION 'a signed-in user looked a sign-in up';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   RESET ROLE;
 
   -- ── a company that is switched off ──────────────────────────────────
@@ -169,6 +198,9 @@ BEGIN
   -- Removing a person frees their sign-in instead of leaving it pointing nowhere.
   DELETE FROM employees WHERE id = lian;
   ASSERT (SELECT employee_id IS NULL AND company_id = c FROM profiles WHERE id = lian_user), 'the sign-in outlives the person, unlinked';
+  -- A removed company's name is free again.
+  UPDATE companies SET deleted_at = NOW() WHERE id = c2;
+  INSERT INTO companies(name, currency) VALUES ('Second Company', 'SAR');
   -- Removing a company takes its people and sign-ins with it.
   DELETE FROM companies WHERE id = c2;
   ASSERT NOT EXISTS (SELECT 1 FROM employees WHERE company_id = c2) AND NOT EXISTS (SELECT 1 FROM profiles WHERE id = hadi_user);

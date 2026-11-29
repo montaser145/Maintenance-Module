@@ -4,7 +4,7 @@ The schema lives in `migrations/`, applied in file-name order.
 
 | File | What it is |
 |---|---|
-| `20261101000001_core.sql` | Companies, people (`employees`), sign-ins (`profiles`), the operator's list, and the "who is asking" functions row security is written with. Written for this product. |
+| `20261101000001_core.sql` | Companies, people (`employees`), sign-ins (`profiles`), the operator's list, the "who is asking" functions row security is written with, and `core_sign_in_user()` (company name + employee code → sign-in). Written for this product. |
 | `2026112200000{1,2}_cmms_1a_*.sql`, `2026112400000{1,2,3}_cmms_1a_hardening_*.sql`, `20261127000001_cmms_1b_sla_events.sql` | The maintenance schema: copies of the HR system's migrations of the same names. Five are identical; `…_cmms_1a_schema.sql` leaves out the three views over HR tables and says so at its top. Keep them comparable with their source — put product-specific rules in a migration of their own, not in these. |
 | `20261201000001_standalone.sql` | What makes the copy a product of its own: maintenance on for every company, operational labour rates only, and privileges closed (nothing for a visitor, read-only for a signed-in user). |
 

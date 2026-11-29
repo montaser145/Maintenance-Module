@@ -12,17 +12,49 @@
   },
   "auth": {
     "signInTitle": "Sign in",
-    "signInBody": "Use your e-mail address and password.",
+    "signInBody": "Use your employee code and company name — or, for an administrator, your e-mail.",
+    "byCode": "Employee code",
+    "byEmail": "E-mail",
+    "companyName": "Company name",
+    "employeeCode": "Employee code",
     "email": "E-mail",
     "password": "Password",
     "signIn": "Sign in",
     "signOut": "Sign out",
     "error": {
-      "invalid": "The e-mail or the password is not right.",
-      "tooMany": "Too many attempts. Wait a little, then try again.",
-      "unconfirmed": "This account is not activated yet. Ask your administrator.",
-      "network": "Could not connect. Check your connection and try again.",
-      "generic": "Could not sign in. Try again."
+      "invalidCode": "The company name, the employee code or the password is not right.",
+      "invalidEmail": "The e-mail or the password is not right.",
+      "tooMany": "Too many attempts. Wait ten minutes, then try again.",
+      "blocked": "This account is not active. Ask your administrator.",
+      "unavailable": "Could not sign in just now. Try again in a moment."
+    },
+    "blockedTitle": "This account cannot be used",
+    "blocked": {
+      "no_company": "This account is not linked to any company. Ask your administrator.",
+      "company_inactive": "The company’s account is suspended. Ask your administrator.",
+      "person_inactive": "Your account is no longer active in the company. Ask your manager.",
+      "person_missing": "Your file in the company was not found. Ask your manager."
+    },
+    "unverifiedTitle": "Could not check the account",
+    "unverifiedBody": "We could not check your account just now. Reload the page in a moment."
+  },
+  "modules": {
+    "maintenance": {
+      "errors": {
+        "notEnabled": "Your company’s access is switched off. Ask the system administrator.",
+        "forbidden": "You don’t have permission for this action.",
+        "notFound": "Not found, or outside your scope.",
+        "stale": "Someone else just changed this record — the data was refreshed; review it and try again.",
+        "invalidState": "This action isn’t possible in the current state.",
+        "validation": "Please check what you entered.",
+        "idempotencyConflict": "This operation key was already used for a different action.",
+        "conflict": "A matching record already exists.",
+        "rateLimited": "Too many requests in a short time — please try again shortly.",
+        "badFile": "File not accepted: photos (JPEG/PNG/WebP) and voice notes only, within the size limit.",
+        "linkGone": "This code is no longer active.",
+        "incomplete": "The operation was interrupted before it finished, and nothing was repeated. Try again to complete it.",
+        "unavailable": "We couldn't check the company's settings just now. Try again in a moment."
+      }
     }
   }
 }

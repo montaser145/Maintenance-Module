@@ -14,7 +14,9 @@
 --
 -- and the functions row security is written with:
 --   current_company_id(), current_employee_id(), get_user_role(),
---   is_system_owner(), has_payroll_access().
+--   is_system_owner(), has_payroll_access()
+-- and core_sign_in_user(), which finds the sign-in behind a company name and
+-- an employee code.
 --
 -- Identity is read from the live profile on every check, never from the
 -- token: a token outlives a change (someone moved, removed or re-linked) for
@@ -59,6 +61,12 @@ CREATE TABLE IF NOT EXISTS public.companies (
   -- Set instead of deleting: the company's history stays.
   deleted_at TIMESTAMPTZ
 );
+
+-- A technician signs in with company name + employee code + password, so a
+-- name must lead to one company: no two live companies share one, whatever
+-- its letter case or the spaces around it.
+CREATE UNIQUE INDEX IF NOT EXISTS companies_name_key
+  ON public.companies (lower(btrim(name))) WHERE deleted_at IS NULL;
 
 DROP TRIGGER IF EXISTS companies_updated_at ON public.companies;
 CREATE TRIGGER companies_updated_at BEFORE UPDATE ON public.companies
@@ -260,6 +268,24 @@ RETURNS BOOLEAN LANGUAGE sql IMMUTABLE SET search_path = public AS $$
   SELECT FALSE;
 $$;
 
+-- Company name + employee code → the sign-in of that person, or NULL. Called
+-- by the sign-in action before anyone is authenticated (service role only).
+-- Exact matches, whatever the letter case or the spaces around what was
+-- typed — no pattern matching, so "%" or "*" in a name means itself. NULL for
+-- every way of not being there: no such company (or not active), no such
+-- code, a person who is not active, a person without a sign-in.
+CREATE OR REPLACE FUNCTION public.core_sign_in_user(p_company_name TEXT, p_employee_code TEXT)
+RETURNS UUID LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT p.id
+    FROM public.companies c
+    JOIN public.employees e ON e.company_id = c.id
+    JOIN public.profiles p ON p.company_id = c.id AND p.employee_id = e.id
+   WHERE lower(btrim(c.name)) = lower(btrim(p_company_name))
+     AND c.status = 'active' AND c.deleted_at IS NULL
+     AND lower(e.employee_code) = lower(btrim(p_employee_code))
+     AND e.status = 'active';
+$$;
+
 -- ---------------------------------------------------------------------
 -- 6. Row security
 -- ---------------------------------------------------------------------
@@ -311,6 +337,8 @@ CREATE POLICY "profiles_select" ON public.profiles
 -- users and the API.
 REVOKE ALL ON FUNCTION public.update_updated_at_column(), public.generate_employee_code(), public.core_lock_company()
   FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.core_sign_in_user(TEXT, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.core_sign_in_user(TEXT, TEXT) TO service_role;
 REVOKE ALL ON FUNCTION public.current_company_id(), public.current_employee_id(), public.get_user_role(),
                        public.is_system_owner(), public.has_payroll_access()
   FROM PUBLIC, anon;

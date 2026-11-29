@@ -28,7 +28,7 @@ independent from the moment of the copy:
 |---|---|---|
 | 0 | Skeleton: build, languages, theme, UI kit, sign-in | done |
 | 1 | Database: companies, people, the `cmms_*` schema | done |
-| 2 | Sign-in, tenancy, maintenance roles, API guard | not started |
+| 2 | Sign-in, tenancy, maintenance roles, API guard | done |
 | 3 | API routes and domain logic, with their tests | not started |
 | 4 | Dashboard screens, sidebar, messages | not started |
 | 5 | Technicians' field app and the public QR pages | not started |
@@ -55,6 +55,9 @@ npm run check        # biome, read-only
 npm run check:fix    # biome --write
 npm run test:run     # vitest, once
 npm run test:db      # the SQL suites, on a disposable local PostgreSQL (see supabase/README.md)
+
+npm run create-company -- --name "…" --currency USD --email admin@example.com
+                     # the operator's tool: a company and its first administrator
 ```
 
 Installing: `npm ci`. If `npm install` fails with
@@ -67,12 +70,16 @@ lockfile it writes installs fine with npm 10.
 ```
 src/
 ├── app/[locale]/        # every page is under /ar or /en
-│   ├── auth/login/      # sign-in
-│   └── dashboard/       # the signed-in app (placeholder until phase 4)
+│   ├── auth/login/      # sign-in: employee code + company name, or e-mail
+│   └── dashboard/       # the signed-in app (placeholder until phase 4); its layout blocks an account that may not use it
+├── app/api/maintenance/ # route handlers, each wrapped in maintenanceRoute
 ├── components/ui/       # shadcn — generated, excluded from Biome, do not hand-edit lightly
 ├── config/app-config.ts # the product's name, in one place
 ├── i18n/                # next-intl routing / request / navigation
-├── lib/supabase/        # client.ts (browser), server.ts (RSC + routes), middleware.ts (session + front door)
+├── lib/auth/            # account.ts (who a sign-in is), with-auth.ts (front of every route), actions.ts (sign in / out)
+├── lib/maintenance/     # actor.ts (roles + building scope), route.ts (maintenanceRoute), errors.ts
+├── lib/operator/        # provision-company.ts, run by scripts/create-company.ts
+├── lib/supabase/        # client.ts (browser), server.ts (RSC + routes), admin.ts (service role), middleware.ts (session + front door)
 ├── messages/{ar,en}.json
 ├── proxy.ts             # runs before every request: locale, then session
 └── types/database.ts    # database types (placeholder until the API lands)
@@ -80,6 +87,38 @@ supabase/
 ├── migrations/          # the schema — see supabase/README.md for what each file is
 └── tests/               # SQL test suites and the local runner
 ```
+
+## Who is asking
+
+Three layers, each asked on every request:
+
+1. **Signed in** — `proxy.ts` keeps anyone without a session out of
+   `/dashboard`; `withAuth` answers 401 on the API.
+2. **An account that may use the app** — `lib/auth/account.ts` reads the live
+   profile, company and person with the service role: no company, a company
+   that is suspended or removed, or a person who is no longer active → blocked
+   (403 `ACCOUNT_BLOCKED` on the API, a page that says so in the app). A read
+   that fails is never taken for either answer: 503, try again.
+3. **What they may do in maintenance** — `lib/maintenance/actor.ts`: the
+   company's access is on, their roles and buildings from `cmms_staff`
+   (`company_admin` / `admin` run everything without a team row). A route then
+   calls `requireRoles(...)` and `requireSite(...)` for what it does.
+
+New API routes use `maintenanceRoute({ bodySchema, paramsSchema }, handler)`.
+The handler gets the service-role client — row security does not apply to it,
+so every query filters by `maint.companyId`.
+
+Sign-in is a server action (`lib/auth/actions.ts`). The maintenance team signs
+in with company name + employee code + password (most have no e-mail: their
+account sits under a hidden address); an administrator signs in by e-mail.
+Before authentication it says one thing for every failure, and it is
+throttled per address and per identity in the database.
+
+There is no self-service sign-up. The operator creates a company and its
+first administrator with `scripts/create-company.ts`; the administrator adds
+the team from inside the app.
+
+Schemas are zod 4 (`error.issues`, not `error.errors`).
 
 ## Database
 
@@ -112,6 +151,9 @@ after any SQL change.
    typefaces bundled. Do not add a typeface without checking its licence allows
    it here.
 6. **No secrets in the repository.** `.env.example` lists names only.
+7. **Errors.** A refusal is thrown as `ApiError` / `maintenanceError(...)`;
+   anything unexpected is logged and answered with a plain 500. Table names,
+   constraints and query text never reach a browser.
 
 ## Code style
 

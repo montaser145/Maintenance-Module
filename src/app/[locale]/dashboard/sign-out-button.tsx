@@ -7,17 +7,17 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
-import { getSupabaseClient } from "@/lib/supabase/client";
+import { signOut } from "@/lib/auth/actions";
 
 export function SignOutButton() {
   const t = useTranslations("auth");
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
-  const signOut = async () => {
+  const leave = async () => {
     setBusy(true);
     try {
-      await getSupabaseClient().auth.signOut();
+      await signOut();
     } finally {
       // Signed out or not reachable: either way, leave through the front door.
       router.replace("/auth/login");
@@ -26,7 +26,7 @@ export function SignOutButton() {
   };
 
   return (
-    <Button variant="outline" size="sm" onClick={signOut} disabled={busy}>
+    <Button variant="outline" size="sm" onClick={leave} disabled={busy}>
       <LogOut aria-hidden className="rtl:-scale-x-100 size-4" />
       {t("signOut")}
     </Button>
