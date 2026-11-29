@@ -27,7 +27,7 @@ independent from the moment of the copy:
 | Phase | What | State |
 |---|---|---|
 | 0 | Skeleton: build, languages, theme, UI kit, sign-in | done |
-| 1 | Database: companies, people, the `cmms_*` schema | not started |
+| 1 | Database: companies, people, the `cmms_*` schema | done |
 | 2 | Sign-in, tenancy, maintenance roles, API guard | not started |
 | 3 | API routes and domain logic, with their tests | not started |
 | 4 | Dashboard screens, sidebar, messages | not started |
@@ -54,6 +54,7 @@ npm run typecheck    # tsc --noEmit
 npm run check        # biome, read-only
 npm run check:fix    # biome --write
 npm run test:run     # vitest, once
+npm run test:db      # the SQL suites, on a disposable local PostgreSQL (see supabase/README.md)
 ```
 
 Installing: `npm ci`. If `npm install` fails with
@@ -74,8 +75,25 @@ src/
 ├── lib/supabase/        # client.ts (browser), server.ts (RSC + routes), middleware.ts (session + front door)
 ├── messages/{ar,en}.json
 ├── proxy.ts             # runs before every request: locale, then session
-└── types/database.ts    # database types (placeholder until phase 1)
+└── types/database.ts    # database types (placeholder until the API lands)
+supabase/
+├── migrations/          # the schema — see supabase/README.md for what each file is
+└── tests/               # SQL test suites and the local runner
 ```
+
+## Database
+
+`supabase/migrations/` is the source of truth. The `cmms_*` files are copies
+of the HR system's migrations and are kept comparable with them: do not edit
+them for product reasons — add a migration instead (as
+`20261201000001_standalone.sql` does). Identity (`current_company_id()`,
+`current_employee_id()`, `get_user_role()`) is read from the live `profiles`
+row on every check, never from the token.
+
+Supabase opens every new table and function in `public` to its API roles. A
+new migration must enable row security on what it adds and revoke what is not
+needed; `supabase/tests/security.sql` fails otherwise. Run `npm run test:db`
+after any SQL change.
 
 ## Rules that must hold
 
@@ -105,5 +123,5 @@ trailing commas, 120 columns, sorted Tailwind classes, sorted imports
 ## Before calling a change done
 
 `npm run typecheck`, `npm run check`, `npm run test:run` and `npm run build`
-all pass. When a change touches a screen, look at it in a browser in Arabic and
+all pass — and `npm run test:db` when SQL changed. When a change touches a screen, look at it in a browser in Arabic and
 English, light and dark, and at phone width.

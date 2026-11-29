@@ -12,7 +12,8 @@
     "check:fix": "biome check --write",
     "typecheck": "tsc --noEmit",
     "test": "vitest",
-    "test:run": "vitest run"
+    "test:run": "vitest run",
+    "test:db": "bash supabase/tests/run-local.sh"
   },
   "dependencies": {
     "@supabase/ssr": "^0.8.0",
