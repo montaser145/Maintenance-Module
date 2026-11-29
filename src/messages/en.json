@@ -1,0 +1,28 @@
+{
+  "app": {
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The link may be old or mistyped.",
+    "backHome": "Back to home",
+    "errorTitle": "Something went wrong",
+    "errorBody": "This page could not be shown. Try again.",
+    "tryAgain": "Try again",
+    "signedInTitle": "You are signed in",
+    "signedInAs": "Signed in as",
+    "skeletonNote": "This is the skeleton only. The maintenance screens are added in the next phases."
+  },
+  "auth": {
+    "signInTitle": "Sign in",
+    "signInBody": "Use your e-mail address and password.",
+    "email": "E-mail",
+    "password": "Password",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "error": {
+      "invalid": "The e-mail or the password is not right.",
+      "tooMany": "Too many attempts. Wait a little, then try again.",
+      "unconfirmed": "This account is not activated yet. Ask your administrator.",
+      "network": "Could not connect. Check your connection and try again.",
+      "generic": "Could not sign in. Try again."
+    }
+  }
+}

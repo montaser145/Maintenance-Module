@@ -1,0 +1,26 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+tsconfig.tsbuildinfo
+AGENTS.md
+
+# testing
+/coverage
+
+# local env files — never commit keys
+.env
+.env.*
+!.env.example
+
+# Claude Code local settings
+.claude/settings.local.json
+.mcp.json
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*
