@@ -87,6 +87,7 @@ export function withAuth<TBody = undefined, TParams extends Record<string, strin
       }
 
       return await handler({
+        db: db as unknown as SupabaseClient,
         admin,
         claims: { ...account.claims, company_id: companyId },
         userId: data.user.id,

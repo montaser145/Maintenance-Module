@@ -26,6 +26,10 @@ npm run dev                  # http://localhost:3000
 | `NEXT_PUBLIC_APP_URL` | The public address of this app |
 | `CRON_SECRET` | Bearer token the scheduled jobs send |
 | `TRUSTED_PROXY_HOPS` | Reverse proxies in front of the app (default 1) |
+| `CLIENT_IP_HEADER` | Optional: one header to trust for the caller's address instead (e.g. `cf-connecting-ip`) |
+| `CMMS_IP_HASH_SECRET` | Optional: key for the one-way fingerprint of a visitor's address on public reports |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Optional: the human check on public reports — on only when both are set |
+| `NEXT_PUBLIC_COMPANY_TIMEZONE` | Optional: the time zone for a company that has none (default `Asia/Hebron`) |
 
 ## The first company
 

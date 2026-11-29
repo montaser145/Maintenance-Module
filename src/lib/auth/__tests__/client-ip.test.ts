@@ -1,8 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { clientIp } from "../client-ip";
 
 const h = (values: Record<string, string>) => new Headers(values);
+
+afterEach(() => {
+  delete process.env.CLIENT_IP_HEADER;
+});
 
 describe("the caller's address", () => {
   it("is the entry the nearest proxy wrote, not the one the client claimed", () => {
@@ -24,6 +28,16 @@ describe("the caller's address", () => {
     expect(clientIp(h({ "x-forwarded-for": "2001:db8::1" }), 1)).toBe("2001:db8::1");
     expect(clientIp(h({ "x-forwarded-for": "<script>" }), 1)).toBeNull();
     expect(clientIp(h({}), 1)).toBeNull();
+  });
+
+  it("a configured header (CLIENT_IP_HEADER) is the only one trusted", () => {
+    process.env.CLIENT_IP_HEADER = "CF-Connecting-IP";
+    expect(clientIp(h({ "cf-connecting-ip": "203.0.113.9", "x-forwarded-for": "198.51.100.7" }), 1)).toBe(
+      "203.0.113.9",
+    );
+    // Without it nothing else is believed — not even what the proxy wrote.
+    expect(clientIp(h({ "x-real-ip": "198.51.100.7", "x-forwarded-for": "1.2.3.4" }), 1)).toBeNull();
+    expect(clientIp(h({ "cf-connecting-ip": "<script>" }), 1)).toBeNull();
   });
 
   it("treats a nonsense proxy count as one", () => {

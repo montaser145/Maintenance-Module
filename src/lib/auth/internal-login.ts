@@ -7,7 +7,7 @@
 // employee code + company name + password.
 //
 // Pure helpers, shared by sign-in and by account creation. The domain is the
-// same as in the HR system this product was copied from, so the account
+// same as in the system this product was copied from, so the account
 // functions and their tests stay the same text in both.
 // =====================================================
 

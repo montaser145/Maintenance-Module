@@ -66,18 +66,13 @@ export interface MaintenanceActor {
   scope: readonly string[] | null;
   /** company_admin / admin: maintenance manager + admin without a staff row. */
   isCompanyAdmin: boolean;
-  /** May see labour priced from salaries. Always false: there is no payroll in this product. */
-  canPayroll: false;
-  /** The company's switches as read once for this request (`hr` is always false here). */
-  modules: CompanyModules;
 }
 
 type Admin = SupabaseClient;
 
 /**
- * The company's module switches, read once. A read that FAILS is neither
- * "off" nor "on": it answers 503 (retriable), never 403 "not enabled" and
- * never the data.
+ * The company's access switch. A read that FAILS is neither "off" nor "on":
+ * it answers 503 (retriable), never 403 "not enabled" and never the data.
  */
 export async function loadCompanyModules(admin: Admin, companyId: string): Promise<CompanyModules> {
   const snapshot = await readCompanyModules(admin, companyId);
@@ -89,8 +84,7 @@ export async function loadCompanyModules(admin: Admin, companyId: string): Promi
 export async function loadMaintenanceActor(ctx: AuthContext<any, any>): Promise<MaintenanceActor> {
   const admin = ctx.admin;
   const companyId = ctx.claims.company_id;
-  // One read of the company's switches for the whole request (a failed read
-  // throws — a retriable 503 — rather than being taken for "off" or "on").
+  // A failed read throws — a retriable 503 — rather than being taken for "off" or "on".
   const modules = await loadCompanyModules(admin, companyId);
   if (!modules.maintenance) throw maintenanceError("NOT_ENABLED");
 
@@ -133,8 +127,6 @@ export async function loadMaintenanceActor(ctx: AuthContext<any, any>): Promise<
     roles,
     scope,
     isCompanyAdmin,
-    canPayroll: false,
-    modules,
   };
 }
 

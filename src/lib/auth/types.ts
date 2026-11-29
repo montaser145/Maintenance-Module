@@ -32,6 +32,12 @@ export type AccountState = { ok: true; claims: UserClaims } | { ok: false; reaso
 
 /** What a route handler receives once the caller has been checked. */
 export interface AuthContext<TBody = unknown, TParams = Record<string, string>> {
+  /**
+   * The caller's own client: the anon key plus their session, so row security
+   * applies. It can only read. Used where a route wants the database itself to
+   * decide what this caller may see.
+   */
+  db: SupabaseClient;
   /** The service-role client. Row security does not apply to it: filter every query by company. */
   admin: SupabaseClient;
   claims: UserClaims & { company_id: string };

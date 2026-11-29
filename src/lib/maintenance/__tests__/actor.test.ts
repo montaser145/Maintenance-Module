@@ -18,8 +18,6 @@ const actor = (roles: MaintenanceRole[], scope: string[] | null): MaintenanceAct
   roles: new Set(roles),
   scope,
   isCompanyAdmin: false,
-  canPayroll: false,
-  modules: { hr: false, maintenance: true },
 });
 
 const coded = (fn: () => void) => {

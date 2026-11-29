@@ -1,15 +1,11 @@
 // =====================================================
-// What a company has switched on
+// A company's access switch
 // =====================================================
-// In the HR system a company has two modules, HR and maintenance. This
-// product is the second one alone: `hr` is always false — so every screen and
-// rule copied from there behaves as it does for a maintenance-only company —
-// and `maintenance` is the operator's switch for one company's access
-// (company_addons; on from the moment a company is created).
+// Maintenance is the product, so every company has it on from the moment it
+// is created (company_addons, filled by a database trigger). The operator can
+// switch one company's access off by hand; that switch is read here.
 
 export interface CompanyModules {
-  /** Always false here: there is no attendance, leave or payroll to read. */
-  hr: false;
   maintenance: boolean;
 }
 
@@ -18,9 +14,9 @@ export interface AddonRow {
   enabled: boolean | null;
 }
 
-/** Maintenance is off unless a row turns it on. */
+/** Off unless a row turns it on. */
 export function modulesFromRows(rows: readonly AddonRow[] | null | undefined): CompanyModules {
-  return { hr: false, maintenance: (rows ?? []).some((r) => r.addon === "maintenance" && r.enabled === true) };
+  return { maintenance: (rows ?? []).some((r) => r.addon === "maintenance" && r.enabled === true) };
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: works with the server and service-role clients alike

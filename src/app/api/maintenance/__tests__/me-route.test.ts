@@ -93,9 +93,7 @@ describe("GET /api/maintenance/me", () => {
       roles: ["cmms_admin", "maintenance_manager"],
       scope: null,
       is_company_admin: true,
-      can_see_salary_labor: false,
       company_name: "Northwind Logistics",
-      hr_enabled: false,
     });
   });
 
@@ -129,10 +127,12 @@ describe("GET /api/maintenance/me", () => {
     expect((await me()).json.data).toMatchObject({ roles: [], scope: [] });
   });
 
-  it("there is never a payroll view, and never HR", async () => {
+  it("says nothing about pay or other modules: maintenance is all there is", async () => {
     for (const id of ["u-admin", "u-samer", "u-rana"]) {
       userId = id;
-      expect((await me()).json.data).toMatchObject({ can_see_salary_labor: false, hr_enabled: false });
+      const { data } = (await me()).json;
+      expect(data).not.toHaveProperty("can_see_salary_labor");
+      expect(data).not.toHaveProperty("hr_enabled");
     }
   });
 

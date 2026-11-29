@@ -29,7 +29,7 @@ independent from the moment of the copy:
 | 0 | Skeleton: build, languages, theme, UI kit, sign-in | done |
 | 1 | Database: companies, people, the `cmms_*` schema | done |
 | 2 | Sign-in, tenancy, maintenance roles, API guard | done |
-| 3 | API routes and domain logic, with their tests | not started |
+| 3 | API routes and domain logic, with their tests | done |
 | 4 | Dashboard screens, sidebar, messages | not started |
 | 5 | Technicians' field app and the public QR pages | not started |
 | 6 | Scheduled jobs, storage, deployment guide | not started |
@@ -77,12 +77,15 @@ src/
 ├── config/app-config.ts # the product's name, in one place
 ├── i18n/                # next-intl routing / request / navigation
 ├── lib/auth/            # account.ts (who a sign-in is), with-auth.ts (front of every route), actions.ts (sign in / out)
-├── lib/maintenance/     # actor.ts (roles + building scope), route.ts (maintenanceRoute), errors.ts
+├── lib/auth/client-ip.ts  # the caller's address — ONE rule for sign-in throttling, public reports and the audit trail
+├── lib/maintenance/     # the domain: actor.ts (roles + building scope), route.ts (maintenanceRoute), errors.ts,
+│                        #   rpc.ts (calls into the database functions), dispatch*.ts + board.ts (who takes a job),
+│                        #   sla.ts, public-gateway.ts (QR reports: limits, human check), files.ts, accounts.ts, dto.ts
 ├── lib/operator/        # provision-company.ts, run by scripts/create-company.ts
 ├── lib/supabase/        # client.ts (browser), server.ts (RSC + routes), admin.ts (service role), middleware.ts (session + front door)
 ├── messages/{ar,en}.json
 ├── proxy.ts             # runs before every request: locale, then session
-└── types/database.ts    # database types (placeholder until the API lands)
+└── types/database.ts    # database types: the four core tables and the cmms_* schema
 supabase/
 ├── migrations/          # the schema — see supabase/README.md for what each file is
 └── tests/               # SQL test suites and the local runner
@@ -119,6 +122,36 @@ first administrator with `scripts/create-company.ts`; the administrator adds
 the team from inside the app.
 
 Schemas are zod 4 (`error.issues`, not `error.errors`).
+
+## What the API does not have (on purpose)
+
+This product is maintenance and nothing else. Where the original reads HR, the
+copy was cut, not stubbed:
+
+- **Availability** (`lib/maintenance/dispatch.ts`) comes from maintenance data
+  alone: `available`, `busy` (a running session or live jobs), `unknown`
+  (certificates that cannot be read) and `unavailable` (an expired
+  certificate — the only thing a manager must override). There is no shift,
+  punch, day off or leave, and no field for them in any answer.
+- **Labour cost** is an operational hourly rate (a default, or one per trade).
+  No route reads a salary, and none passes `p_salary_*` to the database; the
+  settings route always writes `labor_rate_mode = 'operational'` and refuses
+  the key in a request. Cost lines are for maintenance managers and
+  `cmms_admin`.
+- **People** are added from inside maintenance (`POST /staff/accounts`). The
+  `employees` table holds a name, a code and a state — no department, job
+  title or contract.
+- **Modules**: `maintenance` is the only one (`lib/company/modules.ts`).
+
+Do not bring any of it back to make a copied screen compile: change the screen.
+
+## Tests
+
+`npm run test:run`. Route tests live in `src/app/api/maintenance/__tests__/`
+and run the real handlers against `fake-db.ts` (an in-memory stand-in for the
+service-role client that records writes, function calls and the tables read).
+Who is signed in is set per test by replacing `readAccount`
+(`lib/auth/account`); that function has its own tests.
 
 ## Database
 

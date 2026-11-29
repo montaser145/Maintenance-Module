@@ -108,13 +108,13 @@ describe("reading it: a failed read is 'unknown', never 'not eligible'", () => {
 
   it("uses the modules it is given (one snapshot per request) and reads nothing it does not need", async () => {
     const withModules = client({ cmms_staff: staff(["team_lead"]) });
-    expect(await readFieldEligibility(withModules, "c", "e1", { hr: false, maintenance: true })).toEqual({
+    expect(await readFieldEligibility(withModules, "c", "e1", { maintenance: true })).toEqual({
       state: "eligible",
     });
     expect(withModules.reads).toEqual(["cmms_staff"]);
 
     const noAddon = client({ cmms_staff: "throw" });
-    expect(await readFieldEligibility(noAddon, "c", "e1", { hr: false, maintenance: false })).toEqual({
+    expect(await readFieldEligibility(noAddon, "c", "e1", { maintenance: false })).toEqual({
       state: "ineligible",
       reason: "no_addon",
     });
